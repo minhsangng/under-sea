@@ -1,0 +1,16 @@
+# Tuỳ chọn: dùng "Blueprint" của Render để tạo dịch vụ tự động (New + > Blueprint).
+services:
+  - type: web
+    name: lang-day-bien
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DATABASE_URL
+        sync: false # dán chuỗi kết nối Neon trong bảng điều khiển Render
+      - key: KEY_PEPPER
+        generateValue: true # Render tự sinh chuỗi bí mật ngẫu nhiên

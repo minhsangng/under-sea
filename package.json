@@ -1,0 +1,29 @@
+{
+  "name": "ocean-village",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Làng đáy biển: chú cá hề nhỏ tự mưu sinh, mở quán, buôn bán và bảo vệ làng.",
+  "scripts": {
+    "dev": "concurrently -k -n web,api -c cyan,magenta \"vite\" \"nodemon --watch server server/index.js\"",
+    "build": "vite build",
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "compression": "^1.8.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
+    "nodemon": "^3.1.14",
+    "vite": "^8.4.0"
+  }
+}
