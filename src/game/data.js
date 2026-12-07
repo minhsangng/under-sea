@@ -162,4 +162,4 @@ export const ORDER_POOL = [
 ];
 export const ORDER_SLOTS = 3;
 
-export const NAME_DEFAULT = 'Lam';
+export const NAME_DEFAULT = 'An';

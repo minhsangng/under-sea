@@ -32,7 +32,7 @@ export function newState(name) {
 
 /** Làm sạch / bổ sung trường còn thiếu của bản lưu cũ (khi game cập nhật). */
 export function migrate(s) {
-  const base = newState(s.name ?? 'Mayn');
+  const base = newState(s.name ?? 'An');
   const out = { ...base, ...s };
   out.stats = { ...base.stats, ...s.stats, collected: { ...(s.stats?.collected ?? {}) } };
   out.flags = { ...base.flags, ...s.flags };

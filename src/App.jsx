@@ -14,17 +14,32 @@ import { BagPanel, BuildMenuPanel, BuildingPanel, LandPanel, SettingsPanel, Shop
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Mở phiên với máy chủ. Lỗi mạng / máy chủ đang khởi động thì thử lại; lỗi cấu hình (404, thiếu DATABASE_URL) thì báo ngay. */
 async function openSession(onWait) {
   const delays = [0, 1200, 2500, 4000, 6000, 9000, 12000, 15000, 20000];
+  let fail = { status: 0, message: '' };
+  let hard = 0;
   for (let i = 0; i < delays.length; i++) {
     if (delays[i]) await sleep(delays[i]);
     try {
       const r = await api.session();
-      if (r.ok && r.json?.ok) return r.json;
-    } catch { /* mạng lỗi: thử lại */ }
+      if (r.ok && r.json?.ok) return { json: r.json };
+      fail = { status: r.status, message: r.json?.message ?? '' };
+      if (r.status === 404 || r.json?.error === 'init_failed') hard++;
+    } catch {
+      fail = { status: 0, message: '' };
+    }
+    if (hard >= 2) break;
     onWait(i);
   }
-  return null;
+  return { fail };
+}
+
+function failText({ status, message }) {
+  if (message) return `Máy chủ báo lỗi: ${message}`;
+  if (status === 404) return 'Không tìm thấy API (/api/session trả về 404). Nếu bạn deploy lên Vercel, hãy chắc là có thư mục api/ và file vercel.json (xem README), rồi deploy lại.';
+  if (status) return `Máy chủ trả về lỗi ${status}. Hãy xem nhật ký (Logs) của dịch vụ.`;
+  return 'Không kết nối được máy chủ. Tiến độ chỉ lưu trên máy chủ nên cần có mạng để chơi.';
 }
 
 function setupSaver() {
@@ -109,8 +124,9 @@ export default function App() {
     setStage('boot'); setMsg('Đang kết nối đáy biển…');
     const saver = setupSaver();
     game.store.ui.touch = matchMedia?.('(pointer: coarse)').matches ?? false;
-    const j = await openSession((i) => setMsg(i < 2 ? 'Đang kết nối đáy biển…' : 'Đang đánh thức máy chủ… (có thể mất khoảng nửa phút)'));
-    if (!j) { setStage('offline'); return; }
+    const res = await openSession((i) => setMsg(i < 2 ? 'Đang kết nối đáy biển…' : 'Đang đánh thức máy chủ… (có thể mất khoảng nửa phút)'));
+    if (!res.json) { setMsg(failText(res.fail)); setStage('offline'); return; }
+    const j = res.json;
     let state = j.data ? migrate(j.data) : newState(NAME_DEFAULT);
     state.sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
     game.store.ui.code = j.code;
@@ -138,7 +154,7 @@ export default function App() {
   }, []);
 
   if (stage === 'boot') return <Splash msg={msg} />;
-  if (stage === 'offline') return <Splash msg="Không kết nối được máy chủ. Tiến độ chỉ lưu trên máy chủ nên cần có mạng để chơi." retry={() => { booted.current = false; boot(); }} />;
+  if (stage === 'offline') return <Splash msg={msg} retry={() => { booted.current = false; boot(); }} />;
   if (stage === 'intro') return <Intro onDone={(name) => { game.store.commit((s) => { s.name = name; s.flags.intro = true; }); setStage('game'); }} />;
   return <GameView />;
 }
