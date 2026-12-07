@@ -3,6 +3,7 @@ import express from 'express';
 import { createHmac, randomBytes } from 'node:crypto';
 
 const COOKIE = 'ov_id';
+const MAX_BODY = 300_000;
 const MAX_SAVE_BYTES = 250_000;
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford: bỏ I L O U cho dễ đọc
 
@@ -21,6 +22,20 @@ const normalize = (code) =>
     .replace(/O/g, '0')
     .replace(/[IL]/g, '1')
     .replace(/[^0-9A-Z]/g, '');
+
+/** Đọc thân yêu cầu JSON. Trên Vercel, req.body có thể đã được đọc sẵn; chạy thường thì đọc từ luồng. */
+async function readJson(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') { try { return JSON.parse(req.body || '{}'); } catch { return {}; } }
+  const chunks = [];
+  let size = 0;
+  for await (const c of req) {
+    size += c.length;
+    if (size > MAX_BODY) throw Object.assign(new Error('too_large'), { status: 413 });
+    chunks.push(c);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return {}; }
+}
 
 function readCookie(req, name) {
   const m = (req.headers.cookie ?? '').split(/;\s*/).find((c) => c.startsWith(name + '='));
@@ -61,6 +76,9 @@ export function createApi(store, env = process.env) {
   };
 
   const router = express.Router();
+  router.use(async (req, res, next) => {
+    try { req.body = await readJson(req); next(); } catch (e) { res.status(e.status ?? 400).json({ ok: false, error: e.message }); }
+  });
 
   router.get('/health', (req, res) => res.json({ ok: true, store: store.kind }));
 

@@ -1,24 +1,18 @@
+// Máy chủ thường (chạy local / Render): API + phục vụ bản build. Trên Vercel dùng api/index.js thay cho file này.
 import 'dotenv/config';
 import express from 'express';
 import compression from 'compression';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createStore } from './store.js';
-import { createApi } from './api.js';
+import { createApiApp } from './app.js';
 import { startKeepAlive } from './cron.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(__dirname, '..', 'dist');
 const PORT = process.env.PORT || 5001;
 
-const app = express();
-app.set('trust proxy', 1);
+const { app, store } = await createApiApp();
 app.use(compression());
-app.use(express.json({ limit: '300kb' }));
-
-const store = await createStore();
-app.use('/api', createApi(store));
-app.use('/api', (req, res) => res.status(404).json({ ok: false, error: 'not_found' }));
 
 // File có mã băm trong tên (Vite) cache 1 năm; index.html KHÔNG cache để bản mới có hiệu lực ngay.
 app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '1y', immutable: true }));

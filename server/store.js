@@ -10,6 +10,7 @@ export async function createStore(env = process.env) {
     await store.init();
     return store;
   }
+  if (env.VERCEL) throw new Error('Thiếu biến môi trường DATABASE_URL (chuỗi kết nối Neon). Vào Vercel → Settings → Environment Variables, thêm rồi Redeploy.');
   console.warn('[store] CHƯA có DATABASE_URL: đang lưu tạm vào .data/store.json (đừng dùng khi deploy).');
   return new FileStore(path.resolve('.data/store.json'));
 }
